@@ -123,6 +123,8 @@ gh api "repos/renaceris-code/renaceris_front/deployments?sha=$sha&environment=Pr
 - Después se comprueba que https://software.renaceris.com sirve un `assets/index-*.js` distinto al anterior.
 - Las pantallas viven en chunks aparte (`assets/<Componente>-*.js`). Un texto nuevo del cambio debe aparecer en alguno de ellos.
 
+**Después de cada despliegue del backend, se vigilan los errores de producción** durante la primera hora de uso real. Se miran en los logs de Supabase: respuestas 4xx/5xx de `/rest/v1/*` y errores de Postgres. Una respuesta 400 de PostgREST sin error en Postgres suele ser una columna desconocida en la fila. El 15/12 el lanzamiento de #74 rompió el alta de citas: el DTO llevaba una clave nueva que no era columna. Se vio recién al abrir la clínica y se corrigió con el hotfix #75.
+
 Al final, si el cambio lo pide, se prueba el flujo en la sede de pruebas.
 
 ## Si algo falla
