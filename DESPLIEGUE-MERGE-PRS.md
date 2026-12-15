@@ -4,9 +4,13 @@ Lineamiento oficial de Renaceris para Claude Code y para cualquier persona que d
 
 ## En resumen
 
-- **Desplegar es fusionar el PR a `main`.** No hay paso manual:
-  - **Backend** (`renaceris-code/renaceris_backend`): Railway despliega cada commit de `main`. Proyecto `renacheris_bknd`, entorno `production`, servicio `renaceris-backend`. Tarda unos 2–3 minutos. URL: https://renaceris-backend-production.up.railway.app (salud en `/health`).
-  - **Front** (`renaceris-code/renaceris_front`): Vercel despliega solo `main` (lo fija `vercel.json`). URL: https://software.renaceris.com
+- **Desplegar es fusionar el PR a `main`:**
+  - **Backend** (`renaceris-code/renaceris_backend`): Railway toma cada commit de `main`. Proyecto `renacheris_bknd`, entorno `production`, servicio `renaceris-backend`. URL: https://renaceris-backend-production.up.railway.app (salud en `/health`).
+    - Si el autor del commit no es miembro del proyecto en Railway, Railway lo deja **PENDING** («Deploy this commit from an external contributor?», «Needs approval»). El usuario debe pulsar **Deploy** en Railway.
+    - Pasó el 15/12/2026 con un merge hecho por `KrelboyneGov`. Tras la aprobación, el despliegue tardó unos 2 minutos.
+  - **Front** (`renaceris-code/renaceris_front`): Vercel despliega solo `main`, como fija `vercel.json`, en unos 2 minutos. URL: https://software.renaceris.com
+    - El `CONTRIBUTING.md` del front dice que el despliegue automático está apagado, pero no es así: `main` se despliega solo.
+- **Los repos dicen que merge, despliegue y migraciones de producción son manuales del usuario** (`AGENTS.md` y `.github/CONTRIBUTING.md`). Claude los hace solo cuando el usuario se lo indica explícitamente para esa vez, como dicen esos mismos archivos.
 - **El merge del front lo hace la cuenta GitHub `renaceris-code`** (renaceris.coding@gmail.com). Vercel solo publica los commits cuyo autor es esa cuenta; un merge hecho con otra cuenta queda sin desplegar.
 - **Siempre «Create a merge commit»** (`gh pr merge --merge`). Nunca squash ni rebase: en el front el autor del commit sería el del PR y Vercel no lo publica.
 - Las ramas no se borran al fusionar.
@@ -23,13 +27,13 @@ Lineamiento oficial de Renaceris para Claude Code y para cualquier persona que d
 
 ### Vincular `renaceris-code` a GitHub CLI (una vez por equipo)
 
-1. Ejecutar:
+1. Ejecutar en PowerShell:
    ```powershell
-   gh auth login --hostname github.com --git-protocol https --web --scopes workflow
+   $env:GH_PROMPT_DISABLED = '1'; gh auth login --hostname github.com --git-protocol https --web --scopes workflow
    ```
-2. A «Authenticate Git with your GitHub credentials?» responder **n**. Así Git sigue usando Git Credential Manager con la cuenta de desarrollo.
-3. Copiar el código de un solo uso, abrir el navegador e iniciar sesión **como `renaceris-code`**, no con la cuenta de desarrollo.
-4. Volver a dejar activa la cuenta de desarrollo y comprobar:
+   Sin preguntas intermedias, el comando muestra directamente el código y el enlace, y no configura Git: Git sigue usando Git Credential Manager con la cuenta de desarrollo.
+2. Abrir https://github.com/login/device, iniciar sesión **como `renaceris-code`** (no con la cuenta de desarrollo) y escribir el código. El código vence en unos 15 minutos.
+3. El comando termina solo. Volver a dejar activa la cuenta de desarrollo y comprobar:
    ```powershell
    gh auth switch --user KrelboyneGov
    ```
@@ -70,6 +74,9 @@ Backend, con la cuenta activa:
 ```bash
 gh pr merge <n> --repo renaceris-code/renaceris_backend --merge
 ```
+Después hay que avisar al usuario de que Railway puede pedir aprobación del commit; ver «Comprobar el despliegue».
+
+**Por comprobar:** si el merge del backend lo hace `renaceris-code`, puede que Railway no pida aprobación, como pasa con Vercel. Se probará en el próximo despliegue, con autorización del usuario.
 
 Front, con el token de `renaceris-code` solo para este comando. En Bash:
 ```bash
@@ -89,6 +96,8 @@ Si sale otra cuenta, Vercel no lo publicará. Hay que avisar al usuario: debe de
 ## Comprobar el despliegue
 
 Railway y Vercel informan a GitHub de cada despliegue, así que se comprueba con `gh`, sin sus CLI. Se espera con un solo comando en segundo plano que termina cuando el estado deja de ser `pending` o `in_progress` (máximo 15 minutos), no consultando a mano una y otra vez.
+
+**`in_progress` no significa que esté construyendo.** Railway también lo marca así mientras el commit espera aprobación. La prueba de que la versión nueva está en línea es que `/health` responda con un `uptime` de segundos o minutos. Si a los 3 minutos de fusionar el `uptime` sigue siendo de días, la versión no cambió: hay que pedir al usuario que revise si Railway espera aprobación («Needs approval») y que pulse **Deploy**.
 
 **Backend:**
 ```bash
